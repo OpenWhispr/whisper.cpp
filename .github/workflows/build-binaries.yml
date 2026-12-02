@@ -7,6 +7,11 @@ on:
         description: 'Version tag for release (e.g., v1.0.0)'
         required: true
         type: string
+      dry_run:
+        description: 'Build and sign only; skip creating the GitHub release'
+        required: false
+        type: boolean
+        default: false
   push:
     tags:
       - 'openwhispr-*'
@@ -198,9 +203,22 @@ jobs:
           Copy-Item (Join-Path $omp "vcomp140.dll") dist\
           $runtimeDlls += "vcomp140.dll"
 
+      - name: Sign Windows binaries
+        uses: ./.github/actions/sign-windows-binaries
+        with:
+          directory: dist
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+
+      - name: Create archives
+        shell: pwsh
+        run: |
+          # Archive the signed files; layout is unchanged (exe + companion DLLs at the root).
           Set-Location dist
-          Compress-Archive -Path (@("whisper-cpp-win32-x64-cpu.exe") + $runtimeDlls) -DestinationPath whisper-cpp-win32-x64-cpu.zip
-          Compress-Archive -Path (@("whisper-server-win32-x64-cpu.exe") + $runtimeDlls) -DestinationPath whisper-server-win32-x64-cpu.zip
+          $dlls = @(Get-ChildItem -File -Filter *.dll | ForEach-Object Name)
+          Compress-Archive -Path (@("whisper-cpp-win32-x64-cpu.exe") + $dlls) -DestinationPath whisper-cpp-win32-x64-cpu.zip
+          Compress-Archive -Path (@("whisper-server-win32-x64-cpu.exe") + $dlls) -DestinationPath whisper-server-win32-x64-cpu.zip
 
       - name: Verify zips contain the MSVC runtime DLLs
         shell: pwsh
@@ -367,13 +385,22 @@ jobs:
           Copy-Item (Join-Path $omp "vcomp140.dll") dist\
           $bundledDlls += "vcomp140.dll"
 
-          # Create zip archives with dynamically built file lists
-          Set-Location dist
-          $cliFiles = @("whisper-cpp-win32-x64-cuda.exe") + $bundledDlls
-          $serverFiles = @("whisper-server-win32-x64-cuda.exe") + $bundledDlls
+      - name: Sign Windows binaries
+        uses: ./.github/actions/sign-windows-binaries
+        with:
+          directory: dist
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
 
-          Compress-Archive -Path $cliFiles -DestinationPath whisper-cpp-win32-x64-cuda.zip
-          Compress-Archive -Path $serverFiles -DestinationPath whisper-server-win32-x64-cuda.zip
+      - name: Create archives
+        shell: pwsh
+        run: |
+          # Archive the signed files; layout is unchanged (exe + companion DLLs at the root).
+          Set-Location dist
+          $dlls = @(Get-ChildItem -File -Filter *.dll | ForEach-Object Name)
+          Compress-Archive -Path (@("whisper-cpp-win32-x64-cuda.exe") + $dlls) -DestinationPath whisper-cpp-win32-x64-cuda.zip
+          Compress-Archive -Path (@("whisper-server-win32-x64-cuda.exe") + $dlls) -DestinationPath whisper-server-win32-x64-cuda.zip
 
       - name: Verify zips contain the MSVC runtime DLLs
         shell: pwsh
@@ -709,8 +736,21 @@ jobs:
           Write-Host "Contents of dist folder:"
           Get-ChildItem dist | Format-Table Name, Length
 
+      - name: Sign Windows binaries
+        uses: ./.github/actions/sign-windows-binaries
+        with:
+          directory: dist
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+
+      - name: Create archives
+        shell: pwsh
+        run: |
+          # Archive the signed files; layout is unchanged (exe + companion DLLs at the root).
           Set-Location dist
-          Compress-Archive -Path (@("whisper-server-win32-x64-vulkan.exe") + $runtimeDlls) -DestinationPath whisper-server-win32-x64-vulkan.zip
+          $dlls = @(Get-ChildItem -File -Filter *.dll | ForEach-Object Name)
+          Compress-Archive -Path (@("whisper-server-win32-x64-vulkan.exe") + $dlls) -DestinationPath whisper-server-win32-x64-vulkan.zip
 
       - name: Verify zip contains the MSVC runtime DLLs
         shell: pwsh
@@ -733,6 +773,7 @@ jobs:
           path: dist/whisper-server-win32-x64-vulkan.zip
 
   create-release:
+    if: ${{ !inputs.dry_run }}
     needs: [build-macos-arm64, build-macos-x64, build-windows-x64-cpu, build-windows-x64-cuda, build-windows-x64-vulkan, build-linux-x64-cpu, build-linux-x64-cuda, build-linux-x64-vulkan]
     runs-on: ubuntu-latest
     steps:

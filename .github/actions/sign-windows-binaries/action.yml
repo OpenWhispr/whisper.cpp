@@ -1,0 +1,61 @@
+name: Sign Windows binaries
+description: >
+  Authenticode-sign every .exe/.dll in a directory that has no valid signature
+  (via Azure Trusted Signing), leave vendor-signed DLLs alone, then fail unless
+  every .exe/.dll carries a valid, timestamped signature.
+
+inputs:
+  directory:
+    description: Directory holding the binaries that go into the Windows archives.
+    required: true
+  azure-tenant-id:
+    required: true
+  azure-client-id:
+    required: true
+  azure-client-secret:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Find unsigned binaries
+      id: unsigned
+      shell: pwsh
+      env:
+        AZURE_TENANT_ID: ${{ inputs.azure-tenant-id }}
+        AZURE_CLIENT_ID: ${{ inputs.azure-client-id }}
+        AZURE_CLIENT_SECRET: ${{ inputs.azure-client-secret }}
+        SIGN_DIR: ${{ inputs.directory }}
+      run: '& "$env:GITHUB_ACTION_PATH\windows-signing.ps1" -Mode find-unsigned -Dir $env:SIGN_DIR'
+
+    - name: Sign with Azure Trusted Signing
+      if: steps.unsigned.outputs.files != ''
+      # azure/artifact-signing-action (formerly azure/trusted-signing-action) v2.0.0
+      uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82
+      with:
+        azure-tenant-id: ${{ inputs.azure-tenant-id }}
+        azure-client-id: ${{ inputs.azure-client-id }}
+        azure-client-secret: ${{ inputs.azure-client-secret }}
+        # Same identity as OpenWhispr's electron-builder.json.
+        endpoint: https://eus.codesigning.azure.net/
+        signing-account-name: OpenWhispr
+        certificate-profile-name: openwhispr-release
+        files: ${{ steps.unsigned.outputs.files }}
+        file-digest: SHA256
+        timestamp-rfc3161: http://timestamp.acs.microsoft.com
+        timestamp-digest: SHA256
+        exclude-workload-identity-credential: true
+        exclude-managed-identity-credential: true
+        exclude-shared-token-cache-credential: true
+        exclude-visual-studio-credential: true
+        exclude-visual-studio-code-credential: true
+        exclude-azure-cli-credential: true
+        exclude-azure-powershell-credential: true
+        exclude-azure-developer-cli-credential: true
+        exclude-interactive-browser-credential: true
+
+    - name: Verify every binary is signed and timestamped
+      shell: pwsh
+      env:
+        SIGN_DIR: ${{ inputs.directory }}
+      run: '& "$env:GITHUB_ACTION_PATH\windows-signing.ps1" -Mode verify -Dir $env:SIGN_DIR'
