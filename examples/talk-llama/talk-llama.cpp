@@ -7,8 +7,10 @@
 #include "whisper.h"
 #include "llama.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <regex>
 #include <regex>

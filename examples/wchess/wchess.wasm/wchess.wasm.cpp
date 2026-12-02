@@ -2,6 +2,9 @@
 #include <emscripten.h>
 #include <emscripten/bind.h>
 
+#include <algorithm>
+#include <condition_variable>
+#include <mutex>
 #include <thread>
 
 constexpr int N_THREAD = 8;

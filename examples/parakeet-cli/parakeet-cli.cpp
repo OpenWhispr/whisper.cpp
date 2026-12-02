@@ -7,6 +7,8 @@
 #include <vector>
 #include <cstring>
 #include <fstream>
+#include <algorithm>
+#include <cstdlib>
 
 // command-line parameters
 struct parakeet_params {

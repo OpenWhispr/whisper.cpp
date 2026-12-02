@@ -7,6 +7,8 @@
 
 #include "WChess.h"
 #include "common-sdl.h"
+#include <algorithm>
+#include <cstdlib>
 #include <iostream>
 
 #include <memory>

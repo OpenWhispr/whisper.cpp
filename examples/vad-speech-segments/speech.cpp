@@ -6,6 +6,9 @@
 #include <cstdio>
 #include <cfloat>
 #include <string>
+#include <algorithm>
+#include <cstdlib>
+#include <thread>
 
 // command-line parameters
 struct cli_params {
