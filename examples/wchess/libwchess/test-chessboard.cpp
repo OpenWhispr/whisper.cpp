@@ -1,5 +1,8 @@
 #include "Chessboard.h"
 
+#include <cstdio>
+#include <cstdlib>
+
 #define ASSERT(x) \
     do { \
         if (!(x)) { \

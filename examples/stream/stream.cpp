@@ -7,8 +7,11 @@
 #include "common-whisper.h"
 #include "whisper.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <string>
 #include <thread>
