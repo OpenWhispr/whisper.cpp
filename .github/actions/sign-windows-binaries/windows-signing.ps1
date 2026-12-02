@@ -37,9 +37,10 @@ function Get-Binaries([string]$path) {
 
 function Get-SignTool {
     $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+    # Newest SDK version first (bin\10.0.x.y\x64\signtool.exe).
     $tool = Get-ChildItem -Path $kits -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -match '\\x64\\' } |
-        Sort-Object FullName -Descending |
+        Where-Object { $_.FullName -match '\\10\.0\.[0-9.]+\\x64\\signtool\.exe$' } |
+        Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
         Select-Object -First 1
     if (-not $tool) { throw "signtool.exe not found under $kits" }
     return $tool.FullName
@@ -71,10 +72,11 @@ if ($Mode -eq 'find-unsigned') {
     Write-Host "Files to sign: $($unsigned.Count)"
     $unsigned | ForEach-Object { Write-Host "  $_" }
 
-    $delim = "EOF_$([guid]::NewGuid().ToString('N'))"
-    Add-Content -Path $env:GITHUB_OUTPUT -Value "files<<$delim"
-    foreach ($u in $unsigned) { Add-Content -Path $env:GITHUB_OUTPUT -Value $u }
-    Add-Content -Path $env:GITHUB_OUTPUT -Value $delim
+    # One comma-separated line: a multi-line output would keep the CRLFs that
+    # Add-Content writes on Windows, and the signing action only splits on LF.
+    $joined = $unsigned -join ','
+    if ($unsigned | Where-Object { $_ -match '[,\r\n]' }) { throw "A file path contains a comma or newline; the signing action can't take it" }
+    Add-Content -Path $env:GITHUB_OUTPUT -Value "files=$joined"
     exit 0
 }
 

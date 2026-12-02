@@ -26,7 +26,7 @@ runs:
         AZURE_CLIENT_ID: ${{ inputs.azure-client-id }}
         AZURE_CLIENT_SECRET: ${{ inputs.azure-client-secret }}
         SIGN_DIR: ${{ inputs.directory }}
-      run: '& "$env:GITHUB_ACTION_PATH\windows-signing.ps1" -Mode find-unsigned -Dir $env:SIGN_DIR'
+      run: '& "${{ github.action_path }}\windows-signing.ps1" -Mode find-unsigned -Dir $env:SIGN_DIR'
 
     - name: Sign with Azure Trusted Signing
       if: steps.unsigned.outputs.files != ''
@@ -58,4 +58,4 @@ runs:
       shell: pwsh
       env:
         SIGN_DIR: ${{ inputs.directory }}
-      run: '& "$env:GITHUB_ACTION_PATH\windows-signing.ps1" -Mode verify -Dir $env:SIGN_DIR'
+      run: '& "${{ github.action_path }}\windows-signing.ps1" -Mode verify -Dir $env:SIGN_DIR'
