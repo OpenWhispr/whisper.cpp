@@ -145,6 +145,12 @@ jobs:
 
   build-windows-x64-cpu:
     runs-on: windows-2022
+    # Signing authenticates to Azure via OIDC; the federated credential trusts
+    # only this environment (repo:OpenWhispr/whisper.cpp:environment:release).
+    environment: release
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - name: Free up disk space
         shell: pwsh
@@ -203,13 +209,20 @@ jobs:
           Copy-Item (Join-Path $omp "vcomp140.dll") dist\
           $runtimeDlls += "vcomp140.dll"
 
+      - name: Azure login (OIDC)
+        # azure/login v3.1.0
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
       - name: Sign Windows binaries
         uses: ./.github/actions/sign-windows-binaries
         with:
           directory: dist
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
 
       - name: Create archives
         shell: pwsh
@@ -248,6 +261,12 @@ jobs:
 
   build-windows-x64-cuda:
     runs-on: windows-2022
+    # Signing authenticates to Azure via OIDC; the federated credential trusts
+    # only this environment (repo:OpenWhispr/whisper.cpp:environment:release).
+    environment: release
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - name: Free up disk space
         shell: pwsh
@@ -385,13 +404,20 @@ jobs:
           Copy-Item (Join-Path $omp "vcomp140.dll") dist\
           $bundledDlls += "vcomp140.dll"
 
+      - name: Azure login (OIDC)
+        # azure/login v3.1.0
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
       - name: Sign Windows binaries
         uses: ./.github/actions/sign-windows-binaries
         with:
           directory: dist
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
 
       - name: Create archives
         shell: pwsh
@@ -662,6 +688,12 @@ jobs:
 
   build-windows-x64-vulkan:
     runs-on: windows-2022
+    # Signing authenticates to Azure via OIDC; the federated credential trusts
+    # only this environment (repo:OpenWhispr/whisper.cpp:environment:release).
+    environment: release
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - name: Free up disk space
         shell: pwsh
@@ -736,13 +768,20 @@ jobs:
           Write-Host "Contents of dist folder:"
           Get-ChildItem dist | Format-Table Name, Length
 
+      - name: Azure login (OIDC)
+        # azure/login v3.1.0
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
       - name: Sign Windows binaries
         uses: ./.github/actions/sign-windows-binaries
         with:
           directory: dist
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
 
       - name: Create archives
         shell: pwsh

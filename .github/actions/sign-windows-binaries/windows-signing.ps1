@@ -62,7 +62,7 @@ if ($Mode -eq 'find-unsigned') {
     }
 
     if ($unsigned.Count -gt 0) {
-        $missing = @('AZURE_TENANT_ID', 'AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET') |
+        $missing = @('AZURE_TENANT_ID', 'AZURE_CLIENT_ID') |
             Where-Object { [string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($_)) }
         if ($missing) {
             throw "Signing needed but these repository secrets are not set: $($missing -join ', ')"
