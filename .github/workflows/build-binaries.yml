@@ -28,7 +28,7 @@ env:
 
 jobs:
   build-macos-arm64:
-    runs-on: macos-14  # M1 runner
+    runs-on: macos-latest  # Apple Silicon runner
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -86,7 +86,7 @@ jobs:
           path: dist/whisper-server-darwin-arm64.zip
 
   build-macos-x64:
-    runs-on: macos-14  # Cross-compile for x64 on arm64 runner
+    runs-on: macos-latest  # Cross-compile for x64 on arm64 runner
     steps:
       - name: Checkout
         uses: actions/checkout@v4
