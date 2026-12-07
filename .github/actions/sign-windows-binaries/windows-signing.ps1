@@ -1,11 +1,14 @@
 # Authenticode helpers for the Windows jobs in build-binaries.yml (via action.yml next to this script).
 #
 #   windows-signing.ps1 find-unsigned <dir>
-#       Lists every .exe/.dll in <dir> that has no valid Authenticode signature and
-#       writes them (absolute paths, newline separated) to the step output `files`.
-#       Vendor DLLs (NVIDIA CUDA, MSVC runtime) must already carry a valid vendor
-#       signature: App Control publisher rules depend on it, so they are never
-#       re-signed and the job fails if one turns up unsigned.
+#       Lists every .exe/.dll in <dir> that has no Authenticode signature and writes
+#       them (absolute paths, comma separated) to the step output `files`.
+#       A file with a valid signature is never re-signed: App Control publisher
+#       rules depend on the vendor's signature. A file whose signature is present
+#       but invalid (tampered, untrusted) fails the job instead of being signed.
+#       The MSVC runtime must carry Microsoft's signature. NVIDIA ships some CUDA
+#       DLLs (e.g. cublas64_12.dll) unsigned; those get our signature, since Smart
+#       App Control blocks unsigned DLLs as well as unsigned exes.
 #
 #   windows-signing.ps1 verify <dir>
 #       Fails unless every .exe/.dll in <dir> has a valid, timestamped signature
@@ -18,14 +21,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# Third-party DLLs we bundle but do not build. These keep their vendor signature.
-$vendorPatterns = @(
-    'cudart64_*.dll', 'cublas64_*.dll', 'cublasLt64_*.dll',
-    'msvcp140*.dll', 'vcruntime140*.dll', 'vcomp140*.dll'
-)
+# Third-party DLLs we bundle but do not build.
+# Microsoft always signs these; an unsigned one means something is wrong.
+$mustBeVendorSigned = @('msvcp140*.dll', 'vcruntime140*.dll', 'vcomp140*.dll')
+# NVIDIA's CUDA redist ships some of these unsigned; we sign those ourselves.
+$nvidiaPatterns = @('cudart64_*.dll', 'cublas64_*.dll', 'cublasLt64_*.dll')
 
-function Test-VendorDll([string]$name) {
-    foreach ($p in $vendorPatterns) { if ($name -like $p) { return $true } }
+function Test-NameLike([string]$name, [string[]]$patterns) {
+    foreach ($p in $patterns) { if ($name -like $p) { return $true } }
     return $false
 }
 
@@ -55,8 +58,14 @@ if ($Mode -eq 'find-unsigned') {
         $signer = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { '-' }
         Write-Host ("{0,-40} {1,-14} {2}" -f $f.Name, $sig.Status, $signer)
         if ($sig.Status -eq 'Valid') { continue }
-        if (Test-VendorDll $f.Name) {
-            throw "$($f.Name) is a vendor DLL but has no valid vendor signature ($($sig.Status)). Refusing to re-sign it."
+        if ($sig.Status -ne 'NotSigned') {
+            throw "$($f.Name) has a signature that is not valid ($($sig.Status): $($sig.StatusMessage)). Refusing to sign over it."
+        }
+        if (Test-NameLike $f.Name $mustBeVendorSigned) {
+            throw "$($f.Name) should carry Microsoft's signature but is unsigned. Refusing to sign it as ours."
+        }
+        if (Test-NameLike $f.Name $nvidiaPatterns) {
+            Write-Host "::warning::$($f.Name) is shipped unsigned by NVIDIA; signing it with our certificate."
         }
         $unsigned += $f.FullName
     }
