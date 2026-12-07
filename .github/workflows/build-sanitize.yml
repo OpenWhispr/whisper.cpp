@@ -53,11 +53,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake git
 
+      # GGML_NATIVE=OFF: the ccache is shared across runners with different CPUs,
+      # so -march=native objects built on an AVX512 host crash with SIGILL on one
+      # without it.
       - name: Build (undefined)
         if: ${{ matrix.sanitizer == 'UNDEFINED' }}
         run: |
           cmake . -DCMAKE_BUILD_TYPE=Debug \
             -DWHISPER_SANITIZE_${{ matrix.sanitizer }}=ON \
+            -DGGML_NATIVE=OFF \
             -DGGML_OPENMP=OFF
           make
 
@@ -65,7 +69,8 @@ jobs:
         if: ${{ matrix.sanitizer == 'ADDRESS' }}
         run: |
           cmake . -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DWHISPER_SANITIZE_${{ matrix.sanitizer }}=ON
+            -DWHISPER_SANITIZE_${{ matrix.sanitizer }}=ON \
+            -DGGML_NATIVE=OFF
           make
 
       - name: Build (no OpenMP)
@@ -73,6 +78,7 @@ jobs:
         run: |
           cmake . -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DWHISPER_SANITIZE_${{ matrix.sanitizer }}=ON \
+            -DGGML_NATIVE=OFF \
             -DGGML_OPENMP=OFF
           make
 
